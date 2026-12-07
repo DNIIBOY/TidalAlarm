@@ -166,6 +166,7 @@ private fun Alarm.toJson(): JSONObject =
         .put("skippedDates", JSONArray(skippedDates.map { it.toString() }))
         .put("shuffle", shuffle)
         .put("snoozeMinutes", snoozeMinutes)
+        .put("endsSleep", endsSleep)
         .put(
             "music",
             JSONObject()
@@ -190,6 +191,7 @@ private fun JSONObject.toAlarm(): Alarm {
         skippedDates = (0 until skipped.length()).mapTo(mutableSetOf()) { LocalDate.parse(skipped.getString(it)) },
         shuffle = optBoolean("shuffle"),
         snoozeMinutes = getInt("snoozeMinutes"),
+        endsSleep = optBoolean("endsSleep"),
         music =
             Music(
                 type = MusicType.valueOf(music.getString("type")),

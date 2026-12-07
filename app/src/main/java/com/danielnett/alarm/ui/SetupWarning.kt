@@ -3,10 +3,20 @@ package com.danielnett.alarm.ui
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import com.danielnett.alarm.alarm.SleepMode
 import com.danielnett.alarm.tidal.TidalApp
 
-/** Something alarms need; shown on the alarm list while missing, and on the account screen. */
-enum class SetupWarning(val title: String, val okTitle: String, val description: String, val action: String) {
+/**
+ * Something alarms need; shown on the alarm list while missing, and on the account screen.
+ * [forSleep] items only matter once Sleep is on or an alarm ends it.
+ */
+enum class SetupWarning(
+    val title: String,
+    val okTitle: String,
+    val description: String,
+    val action: String,
+    val forSleep: Boolean = false,
+) {
     TIDAL_NOT_INSTALLED(
         "TIDAL app not installed",
         "TIDAL app installed",
@@ -24,6 +34,21 @@ enum class SetupWarning(val title: String, val okTitle: String, val description:
         "Alarm notification allowed",
         "Allow notifications for the \"Alarm playing\" notification and its Stop button.",
         "Allow",
+    ),
+    DND_ACCESS(
+        "Sleep can't use Do Not Disturb",
+        "Sleep can use Do Not Disturb",
+        "Allow \"Do Not Disturb access\" for this app.",
+        "Allow",
+        forSleep = true,
+    ),
+    SETTINGS_ACCESS(
+        "Sleep can't change Battery Saver",
+        "Sleep can change Battery Saver and the Glyph lights",
+        "Android only allows this after a one-time command from a computer with USB debugging. " +
+            "Copy it and run it there.",
+        "Copy command",
+        forSleep = true,
     );
 
     companion object {
@@ -33,6 +58,9 @@ enum class SetupWarning(val title: String, val okTitle: String, val description:
             if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 add(NOTIFICATIONS)
             }
+            val sleep = SleepMode.get(context)
+            if (!sleep.hasDndAccess) add(DND_ACCESS)
+            if (!sleep.hasSettingsAccess) add(SETTINGS_ACCESS)
         }
     }
 }

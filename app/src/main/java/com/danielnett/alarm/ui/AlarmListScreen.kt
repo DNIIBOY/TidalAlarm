@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
@@ -25,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -36,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.danielnett.alarm.alarm.Alarm
@@ -51,6 +56,9 @@ fun AlarmListScreen(
     alarms: List<Alarm>,
     nextRing: Ring?,
     warnings: List<SetupWarning>,
+    sleeping: Boolean,
+    sleepTurnsOffGlyphs: Boolean,
+    onSleepChange: (Boolean) -> Unit,
     onAdd: () -> Unit,
     onOpen: (id: Long) -> Unit,
     onToggle: (id: Long, enabled: Boolean) -> Unit,
@@ -83,6 +91,7 @@ fun AlarmListScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(warnings, key = { it.name }) { warning -> WarningCard(warning, onFix = { onFixWarning(warning) }) }
+            item(key = "sleep") { SleepCard(sleeping, sleepTurnsOffGlyphs, onSleepChange) }
             if (sorted.isEmpty()) {
                 item(key = "empty") { EmptyState() }
             } else {
@@ -124,6 +133,20 @@ private fun WarningCard(warning: SetupWarning, onFix: () -> Unit) {
             )
             TextButton(onClick = onFix, modifier = Modifier.align(Alignment.End)) { Text(warning.action) }
         }
+    }
+}
+
+@Composable
+private fun SleepCard(sleeping: Boolean, turnsOffGlyphs: Boolean, onChange: (Boolean) -> Unit) {
+    val effects = if (turnsOffGlyphs) "Do Not Disturb and Battery Saver on, Glyph lights off" else "Do Not Disturb and Battery Saver on"
+    Card(Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text("Sleep") },
+            supportingContent = { Text("$effects, until you or an alarm set to end it turns it off") },
+            trailingContent = { Switch(checked = sleeping, onCheckedChange = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.toggleable(value = sleeping, role = Role.Switch, onValueChange = onChange),
+        )
     }
 }
 

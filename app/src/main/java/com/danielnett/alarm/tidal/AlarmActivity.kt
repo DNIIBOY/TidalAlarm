@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import com.danielnett.alarm.alarm.AlarmStore
+import com.danielnett.alarm.alarm.SleepMode
 
 /**
  * Started by the alarm clock. The system lets an alarm clock open an activity from the background;
@@ -20,6 +21,8 @@ class AlarmActivity : Activity() {
         if (alarm == null) {
             Log.e(TAG, "Alarm $id fired but no longer exists")
         } else {
+            // First: Battery Saver slows TIDAL's start.
+            if (alarm.endsSleep) SleepMode.get(this).end()
             // Before TIDAL starts, so the first second isn't silent. With shuffle the service
             // opens TIDAL itself, once it has looked up a random track.
             AlarmVolumeService.start(this, alarm.id)

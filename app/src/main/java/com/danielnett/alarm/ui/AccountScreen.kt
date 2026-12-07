@@ -43,6 +43,8 @@ fun AccountScreen(
     configured: Boolean,
     loggedIn: Boolean,
     loginError: String?,
+    /** The setup items to show; [warnings] are the missing ones. */
+    items: List<SetupWarning>,
     warnings: List<SetupWarning>,
     onLogin: () -> Unit,
     onLogout: () -> Unit,
@@ -84,7 +86,7 @@ fun AccountScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Alarm setup", style = MaterialTheme.typography.titleMedium)
-                    SetupWarning.entries.forEach { item ->
+                    items.forEach { item ->
                         SetupRow(item, missing = item in warnings, onFix = { onFixWarning(item) })
                     }
                 }

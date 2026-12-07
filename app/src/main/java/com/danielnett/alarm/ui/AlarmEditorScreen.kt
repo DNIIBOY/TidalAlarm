@@ -123,6 +123,7 @@ fun AlarmEditorScreen(
     var skipped by rememberSaveable { mutableStateOf(initial?.skippedDates ?: emptySet()) }
     var music by rememberSaveable(stateSaver = MusicSaver) { mutableStateOf(initial?.music) }
     var shuffle by rememberSaveable { mutableStateOf(initial?.shuffle ?: false) }
+    var endsSleep by rememberSaveable { mutableStateOf(initial?.endsSleep ?: false) }
     var snooze by rememberSaveable { mutableStateOf(initial?.snoozeMinutes ?: Alarm.DEFAULT_SNOOZE_MINUTES) }
     var label by rememberSaveable { mutableStateOf(initial?.label ?: "") }
 
@@ -147,6 +148,7 @@ fun AlarmEditorScreen(
             date = if (recurring) null else pickedDate ?: Alarm.nextDateFor(time, ZonedDateTime.now()),
             skippedDates = if (recurring) skipped.filterTo(mutableSetOf()) { it.dayOfWeek in repeatDays } else emptySet(),
             shuffle = shuffle && music.type != MusicType.TRACK,
+            endsSleep = endsSleep,
             snoozeMinutes = snooze,
         )
 
@@ -245,6 +247,13 @@ fun AlarmEditorScreen(
                     modifier = Modifier.toggleable(value = shuffle, role = Role.Switch, onValueChange = { shuffle = it }),
                 )
             }
+
+            ListItem(
+                headlineContent = { Text("End Sleep") },
+                supportingContent = { Text("Turns off Do Not Disturb and Battery Saver when it rings") },
+                trailingContent = { Switch(checked = endsSleep, onCheckedChange = null) },
+                modifier = Modifier.toggleable(value = endsSleep, role = Role.Switch, onValueChange = { endsSleep = it }),
+            )
 
             SectionTitle("Snooze", "$snooze minutes")
             val choices = remember(snooze) { (SNOOZE_CHOICES + snooze).distinct().sorted() }

@@ -14,6 +14,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keeps the alarm's checks running while it rings with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Sleep's own Do Not Disturb rule; the user grants "Do Not Disturb access". -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Battery Saver and the Glyph lights for Sleep; granted once from a computer with `adb shell pm grant`. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- To find and bind TIDAL's player service while the alarm rings. -->
     <queries>
@@ -62,6 +68,19 @@
         <receiver
             android:name=".alarm.SnoozeReceiver"
             android:exported="false" />
+        <service
+            android:name=".alarm.SleepTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_sleep"
+            android:label="Sleep"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
         <activity
             android:name=".tidal.AlarmRingingActivity"
             android:exported="false"

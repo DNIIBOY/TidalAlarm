@@ -33,6 +33,8 @@ data class Alarm(
     /** Albums and playlists only: start with a random track (TIDAL's links can't shuffle). */
     val shuffle: Boolean = false,
     val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
+    /** When it rings, end [SleepMode]: Do Not Disturb and Battery Saver off, Glyph lights back on. */
+    val endsSleep: Boolean = false,
 ) {
     val isRecurring: Boolean
         get() = repeatDays.isNotEmpty()

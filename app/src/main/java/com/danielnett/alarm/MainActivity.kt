@@ -2,10 +2,13 @@ package com.danielnett.alarm
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.danielnett.alarm.alarm.AlarmStore
 import com.danielnett.alarm.alarm.Music
+import com.danielnett.alarm.alarm.SleepMode
 import com.danielnett.alarm.tidal.TidalAccount
 import com.danielnett.alarm.tidal.TidalApp
 import com.danielnett.alarm.tidal.TidalCatalog
@@ -60,6 +64,7 @@ class MainActivity : ComponentActivity() {
             AlarmTheme {
                 AlarmApp(
                     store = store,
+                    sleep = SleepMode.get(this),
                     account = account,
                     catalog = catalog,
                     warnings = warnings,
@@ -90,6 +95,12 @@ class MainActivity : ComponentActivity() {
                 if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
+            SetupWarning.DND_ACCESS -> startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            SetupWarning.SETTINGS_ACCESS -> {
+                getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("adb command", SleepMode.GRANT_COMMAND))
+                Toast.makeText(this, "Copied: ${SleepMode.GRANT_COMMAND}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
@@ -108,6 +119,7 @@ private sealed interface Screen {
 @Composable
 private fun AlarmApp(
     store: AlarmStore,
+    sleep: SleepMode,
     account: TidalAccount,
     catalog: TidalCatalog,
     warnings: List<SetupWarning>,
@@ -121,8 +133,12 @@ private fun AlarmApp(
     val alarms by store.alarms.collectAsState()
     val snooze by store.snooze.collectAsState()
     val loggedIn by account.loggedIn.collectAsState()
+    val sleeping by sleep.active.collectAsState()
     var loginError by remember { mutableStateOf<String?>(null) }
     var loginFinishing by remember { mutableStateOf(false) }
+    val usesSleep = sleeping || alarms.any { it.endsSleep }
+    val setupItems = SetupWarning.entries.filter { !it.forSleep || usesSleep }
+    val shownWarnings = warnings.filter { it in setupItems }
 
     fun open(screen: Screen) {
         backStack.add(screen)
@@ -140,7 +156,16 @@ private fun AlarmApp(
                 AlarmListScreen(
                     alarms = alarms,
                     nextRing = remember(alarms, snooze) { store.nextRing() },
-                    warnings = warnings,
+                    warnings = shownWarnings,
+                    sleeping = sleeping,
+                    sleepTurnsOffGlyphs = remember { sleep.hasGlyphs },
+                    onSleepChange = { on ->
+                        when {
+                            !on -> sleep.end()
+                            sleep.hasDndAccess -> sleep.start()
+                            else -> onFixWarning(SetupWarning.DND_ACCESS)
+                        }
+                    },
                     onAdd = { open(Screen.Edit(null)) },
                     onOpen = { open(Screen.Edit(it)) },
                     onToggle = store::setEnabled,
@@ -170,7 +195,8 @@ private fun AlarmApp(
                     configured = account.isConfigured,
                     loggedIn = loggedIn,
                     loginError = loginError,
-                    warnings = warnings,
+                    items = setupItems,
+                    warnings = shownWarnings,
                     onLogin = { open(Screen.Login) },
                     onLogout = { scope.launch { account.logout() } },
                     onFixWarning = onFixWarning,
