@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Alarm" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Alarm" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- The splash screen shows the launcher icon; black around it makes the bell look borderless. -->
+        <item name="android:windowSplashScreenBackground">@color/black</item>
+    </style>
 </resources>
