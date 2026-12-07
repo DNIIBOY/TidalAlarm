@@ -35,7 +35,11 @@ android {
         buildConfigField("String", "TIDAL_CLIENT_ID", tidalConfig("tidal.clientid"))
         buildConfigField("String", "TIDAL_CLIENT_SECRET", tidalConfig("tidal.clientsecret"))
         buildConfigField("String", "TIDAL_REDIRECT_URI", tidalConfig("tidal.redirecturi"))
-        buildConfigField("String", "TIDAL_SCOPES", tidalConfig("tidal.scopes", "user.read playback"))
+        buildConfigField(
+            "String",
+            "TIDAL_SCOPES",
+            tidalConfig("tidal.scopes", "user.read search.read playlists.read collection.read"),
+        )
     }
 
     buildTypes {
@@ -64,7 +68,11 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.tidal.player)
+    implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.tidal.auth)
+    implementation(libs.okhttp)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -19,10 +19,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // The TIDAL player depends on TrueTime, which is only published on JitPack.
-        maven("https://jitpack.io") {
-            content { includeGroup("com.github.instacart.truetime-android") }
-        }
     }
 }
 

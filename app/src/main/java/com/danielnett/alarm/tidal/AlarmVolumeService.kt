@@ -22,10 +22,16 @@ import android.os.SystemClock
 import android.service.media.MediaBrowserService
 import android.util.Log
 import android.view.KeyEvent
+import com.danielnett.alarm.alarm.AlarmStore
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Runs while the alarm rings. TIDAL plays on the music volume, which may be 0 while the alarm
@@ -41,6 +47,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class AlarmVolumeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val wakeLock by lazy {
         getSystemService(PowerManager::class.java)
@@ -48,7 +55,7 @@ class AlarmVolumeService : Service() {
             .apply { setReferenceCounted(false) }
     }
     private var previousMusicVolume: Int? = null
-    private var trackId: String? = null
+    private var alarmId = -1L
     private var fallbackSound: MediaPlayer? = null
     private var tidalBound = false
     private var startedAt = 0L
@@ -100,9 +107,15 @@ class AlarmVolumeService : Service() {
             finish()
             return START_NOT_STICKY
         }
-        trackId = intent?.getStringExtra(EXTRA_TRACK_ID)
+        alarmId = intent?.getLongExtra(EXTRA_ALARM_ID, -1) ?: -1
         startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         bindTidal()
+        AlarmStore.get(this).alarm(alarmId)?.takeIf { it.picksRandomTrack }?.let { alarm ->
+            scope.launch {
+                val music = TidalCatalog(TidalAccount.get(this@AlarmVolumeService)).playable(alarm.music, shuffle = true)
+                if (!TidalApp.play(this@AlarmVolumeService, music)) Log.e(TAG, "Alarm fired but TIDAL is not installed")
+            }
+        }
         // Keeps the poll running if the screen goes off; released in finish().
         wakeLock.acquire(MAX_DURATION_MS)
         // A second alarm while one is still playing must not overwrite the volume to restore.
@@ -196,7 +209,7 @@ class AlarmVolumeService : Service() {
 
     private fun ringingPageIntent() =
         Intent(this, AlarmRingingActivity::class.java)
-            .putExtra(AlarmRingingActivity.EXTRA_TRACK_ID, trackId)
+            .putExtra(AlarmRingingActivity.EXTRA_ALARM_ID, alarmId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun notification(): Notification {
@@ -224,6 +237,7 @@ class AlarmVolumeService : Service() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
         // Also covers the system killing the service: the user still gets their volume back.
         release()
     }
@@ -235,7 +249,7 @@ class AlarmVolumeService : Service() {
     companion object {
         private const val TAG = "AlarmVolumeService"
         private const val ACTION_STOP = "com.danielnett.alarm.STOP_ALARM"
-        private const val EXTRA_TRACK_ID = "trackId"
+        private const val EXTRA_ALARM_ID = "alarmId"
         private const val CHANNEL_ID = "alarm_playing"
         private const val NOTIFICATION_ID = 1
         private const val POLL_MS = 2_000L
@@ -250,9 +264,9 @@ class AlarmVolumeService : Service() {
         /** [AlarmStatus.OFF] once the alarm has ended; [AlarmRingingActivity] closes on it. */
         val status: StateFlow<AlarmStatus> = _status.asStateFlow()
 
-        fun start(context: Context, trackId: String?) {
+        fun start(context: Context, alarmId: Long) {
             context.startForegroundService(
-                Intent(context, AlarmVolumeService::class.java).putExtra(EXTRA_TRACK_ID, trackId)
+                Intent(context, AlarmVolumeService::class.java).putExtra(EXTRA_ALARM_ID, alarmId)
             )
         }
 

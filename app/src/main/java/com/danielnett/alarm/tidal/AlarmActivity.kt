@@ -3,6 +3,7 @@ package com.danielnett.alarm.tidal
 import android.app.Activity
 import android.os.Bundle
 import android.util.Log
+import com.danielnett.alarm.alarm.AlarmStore
 
 /**
  * Started by the alarm clock. The system lets an alarm clock open an activity from the background;
@@ -11,18 +12,27 @@ import android.util.Log
 class AlarmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        TidalApp.onAlarmFired(this)
-        val trackId = intent.getStringExtra(EXTRA_TRACK_ID)
-        // Before TIDAL starts, so the first second isn't silent.
-        AlarmVolumeService.start(this, trackId)
-        if (trackId == null || !TidalApp.play(this, trackId)) {
-            Log.e(TAG, "Alarm fired but could not open TIDAL (trackId=$trackId)")
+        val store = AlarmStore.get(this)
+        val id = intent.getLongExtra(EXTRA_ALARM_ID, -1)
+        val alarm = store.alarm(id)
+        // Also sets the system alarm for whatever rings next.
+        store.onFired(id, wasSnooze = intent.getBooleanExtra(EXTRA_SNOOZE, false))
+        if (alarm == null) {
+            Log.e(TAG, "Alarm $id fired but no longer exists")
+        } else {
+            // Before TIDAL starts, so the first second isn't silent. With shuffle the service
+            // opens TIDAL itself, once it has looked up a random track.
+            AlarmVolumeService.start(this, alarm.id)
+            if (!alarm.picksRandomTrack && !TidalApp.play(this, alarm.music)) {
+                Log.e(TAG, "Alarm fired but TIDAL is not installed")
+            }
         }
         finish()
     }
 
     companion object {
-        const val EXTRA_TRACK_ID = "trackId"
+        const val EXTRA_ALARM_ID = "alarmId"
+        const val EXTRA_SNOOZE = "snooze"
         private const val TAG = "AlarmActivity"
     }
 }

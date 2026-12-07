@@ -28,9 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.danielnett.alarm.alarm.Alarm
+import com.danielnett.alarm.alarm.AlarmStore
+import com.danielnett.alarm.alarm.Music
 import com.danielnett.alarm.tidal.AlarmVolumeService.AlarmStatus
 import com.danielnett.alarm.ui.theme.AlarmTheme
 import java.time.LocalTime
@@ -53,15 +57,19 @@ class AlarmRingingActivity : ComponentActivity() {
             AlarmVolumeService.status.first { it == AlarmStatus.OFF }
             finish()
         }
+        val store = AlarmStore.get(this)
+        val alarm = store.alarm(intent.getLongExtra(EXTRA_ALARM_ID, -1))
+        val snoozeMinutes = alarm?.snoozeMinutes ?: Alarm.DEFAULT_SNOOZE_MINUTES
         setContent {
             val status by AlarmVolumeService.status.collectAsState()
             AlarmTheme(darkTheme = true) {
                 RingingScreen(
                     status = status,
+                    label = alarm?.label?.ifBlank { null } ?: "Alarm",
+                    music = alarm?.music,
+                    snoozeMinutes = snoozeMinutes,
                     onSnooze = {
-                        intent.getStringExtra(EXTRA_TRACK_ID)?.let {
-                            TidalApp.setAlarm(this, it, System.currentTimeMillis() + SNOOZE_MS)
-                        }
+                        alarm?.let { store.snooze(it.id, snoozeMinutes) }
                         AlarmVolumeService.stop(this)
                     },
                     onStop = { AlarmVolumeService.stop(this) },
@@ -81,9 +89,7 @@ class AlarmRingingActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_TRACK_ID = "trackId"
-        const val SNOOZE_MINUTES = 9
-        private const val SNOOZE_MS = SNOOZE_MINUTES * 60_000L
+        const val EXTRA_ALARM_ID = "alarmId"
 
         /** Whether the page is in front; [AlarmVolumeService] brings it back while it is needed. */
         @Volatile var inFront = false
@@ -92,7 +98,14 @@ class AlarmRingingActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RingingScreen(status: AlarmStatus, onSnooze: () -> Unit, onStop: () -> Unit) {
+private fun RingingScreen(
+    status: AlarmStatus,
+    label: String,
+    music: Music?,
+    snoozeMinutes: Int,
+    onSnooze: () -> Unit,
+    onStop: () -> Unit,
+) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -115,7 +128,7 @@ private fun RingingScreen(status: AlarmStatus, onSnooze: () -> Unit, onStop: () 
                     fontSize = 96.sp,
                     fontWeight = FontWeight.Light,
                 )
-                Text("Alarm", style = MaterialTheme.typography.headlineMedium)
+                Text(label, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     when (status) {
                         AlarmStatus.PLAYING_TIDAL -> "Playing in TIDAL"
@@ -125,13 +138,21 @@ private fun RingingScreen(status: AlarmStatus, onSnooze: () -> Unit, onStop: () 
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (music != null) {
+                    Text(
+                        "${music.title} · ${music.subtitle}",
+                        Modifier.padding(top = 24.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 FilledTonalButton(onClick = onSnooze, modifier = Modifier.weight(1f).height(72.dp)) {
-                    Text("Snooze ${AlarmRingingActivity.SNOOZE_MINUTES} min", fontSize = 18.sp)
+                    Text("Snooze $snoozeMinutes min", fontSize = 18.sp)
                 }
                 Button(onClick = onStop, modifier = Modifier.weight(1f).height(72.dp)) {
                     Text("Stop", fontSize = 18.sp)

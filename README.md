@@ -1,15 +1,20 @@
 # TidalAlarm
 
-An Android alarm clock that wakes you up with a song from TIDAL.
+An Android alarm clock that wakes you up with music from TIDAL.
 
-At the alarm time, the app opens the track in the official TIDAL app, which plays it in full length on your own subscription. A full-screen alarm page shows over the lock screen with **Snooze (9 min)** and **Stop**.
+At the alarm time, the app opens the track, album or playlist in the official TIDAL app, which plays it in full length on your own subscription. A full-screen alarm page shows over the lock screen with **Snooze** and **Stop**.
 
 ## Features
 
-- Alarm works with the app closed and the phone locked
-- Alarm is set again after a reboot (once the phone has been unlocked) or an app update
+- Multiple alarms, each with its own time, music, shuffle setting and snooze length
+- Recurring alarms on chosen weekdays, or one-off alarms on a specific date
+- Skip a recurring alarm on specific days: "Skip next" on the alarm list, or pick dates in the editor
+- Music picker: search TIDAL, your playlists, your favourite tracks and albums, or paste a share link
+- Alarms work with the app closed and the phone locked
+- Alarms are set again after a reboot (once the phone has been unlocked) or an app update
 - Plays at your alarm volume: the music volume is raised while the alarm plays and put back when the music stops, so it works on a muted phone
 - Full-screen alarm page over the lock screen, plus an "Alarm playing" notification with a Stop button
+- If TIDAL can't start, the phone's alarm sound plays instead
 
 ## Requirements
 
@@ -17,7 +22,7 @@ At the alarm time, the app opens the track in the official TIDAL app, which play
 - The [TIDAL app](https://play.google.com/store/apps/details?id=com.aspiro.tidal), logged in with a subscription
 - A TIDAL developer app from the [TIDAL Developer Platform](https://developer.tidal.com/), with:
   - a redirect URI, for example `https://localhost/alarm-login` (it never has to exist; the app intercepts it)
-  - the scopes `user.read` and `playback`
+  - the scopes `user.read`, `search.read`, `playlists.read` and `collection.read`
 
 ## Setup
 
@@ -28,7 +33,7 @@ tidal.clientid=YOUR_CLIENT_ID
 tidal.redirecturi=https://localhost/alarm-login
 # Optional:
 tidal.clientsecret=YOUR_CLIENT_SECRET
-tidal.scopes=user.read playback
+tidal.scopes=user.read search.read playlists.read collection.read
 ```
 
 The redirect URI must match the one on the developer platform exactly.
@@ -41,26 +46,29 @@ Then build and install:
 
 ## Usage
 
-1. Open the app and log in to TIDAL.
-2. Enter a track ID: the number at the end of a TIDAL share link, `https://tidal.com/browse/track/<id>`.
-3. Pick a time and tap **Set alarm**. The first time, allow:
+1. Tap **+** to add an alarm: pick a time, the days it repeats (or a date for a one-off alarm), and the music.
+2. Searching works right away. To pick from your own playlists and favourites, log in to TIDAL from the picker or the account screen.
+3. The alarm list shows anything missing for alarms to work. The first time, allow:
    - **Display over other apps**: Android only lets an app open other apps from the background with this permission.
    - **Notifications**: for the "Alarm playing" notification and its Stop button.
 
-**Play in TIDAL now** plays the track right away, for testing.
+**Test** in the editor plays the chosen music right away.
 
 ## How it works
 
-- `AlarmManager.setAlarmClock` fires an activity that opens `https://tidal.com/browse/track/<id>?play=true` in the TIDAL app, which starts the track.
+- `AlarmStore` keeps the alarms in `alarms.json`. `AlarmScheduler` always sets one `AlarmManager.setAlarmClock` alarm, for whatever rings next; when it fires, the next one is set.
+- The alarm opens `https://tidal.com/browse/<track|album|playlist>/<id>?play=true` in the TIDAL app, which starts the music.
+- The music picker uses the [TIDAL API](https://tidal-music.github.io/tidal-api-reference/).
 - `AlarmVolumeService` raises the music volume to the alarm volume's level and shows the alarm page. It also binds TIDAL's player service with `BIND_INCLUDE_CAPABILITIES`. On Android 15 an app needs a foreground capability to get audio focus, and TIDAL starting behind the lock screen doesn't have it; the binding lends it ours. If TIDAL still isn't playing after 20 seconds, the phone's alarm sound plays instead. The volume is restored when the music stops.
 - `AlarmRestoreReceiver` sets the saved alarm again after a reboot or app update.
 
 ## Limitations
 
-- **The TIDAL player SDK path does not play.** The app also logs in and plays through the [TIDAL Android SDK](https://github.com/tidal-music/tidal-sdk-android) player, but TIDAL's `trackManifests` endpoint currently returns HTTP 500 for third-party client IDs, and TIDAL has said full-length playback is not allowed for external apps. Playback therefore goes through the official TIDAL app.
+- The TIDAL SDK player can't be used: TIDAL's `trackManifests` endpoint returns HTTP 500 for third-party client IDs, and TIDAL has said full-length playback is not allowed for external apps. Playback therefore goes through the official TIDAL app.
 - The `?play=true` link is undocumented TIDAL behavior and may change with TIDAL app updates.
+- TIDAL's links can't shuffle, so **Shuffle** plays one random track from the album or playlist, picked through the TIDAL API when the alarm rings (from its first 200 tracks). Without network, it plays the album or playlist from the top.
 - After a reboot, the alarm is only restored once the phone has been unlocked for the first time.
-- Force-stopping the app in Settings cancels the alarm.
+- Force-stopping the app in Settings cancels its alarms until the app is opened again.
 - If Do Not Disturb blocks media, TIDAL will be silent. The fallback alarm sound uses the alarm channel, which Do Not Disturb allows by default.
 
 ## License
