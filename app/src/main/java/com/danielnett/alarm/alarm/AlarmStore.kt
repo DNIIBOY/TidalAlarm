@@ -83,6 +83,11 @@ class AlarmStore private constructor(private val context: Context) {
         }
     }
 
+    fun cancelSnooze() {
+        _snooze.value = null
+        saveAndReschedule()
+    }
+
     /** What rings next after [now], if anything. */
     fun nextRing(now: ZonedDateTime = ZonedDateTime.now()): Ring? {
         val scheduled =
@@ -98,9 +103,13 @@ class AlarmStore private constructor(private val context: Context) {
                 ?.takeIf { it.at.isAfter(now) }
         }
 
-    /** Sets the system alarm for whatever rings next. Called on every change, and after a reboot, which clears it. */
+    /**
+     * Sets the system alarm for whatever rings next, and shows or removes the snooze notification
+     * to match. Called on every change, and after a reboot, which clears both.
+     */
     fun reschedule() {
         AlarmScheduler.schedule(context, nextRing())
+        SnoozeNotification.update(context, snoozedRing())
     }
 
     private fun edit(id: Long, transform: (Alarm) -> Alarm) = change { alarms ->

@@ -59,6 +59,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".alarm.SnoozeReceiver"
+            android:exported="false" />
         <activity
             android:name=".tidal.AlarmRingingActivity"
             android:exported="false"

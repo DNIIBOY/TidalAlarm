@@ -10,6 +10,7 @@ At the alarm time, the app opens the track, album or playlist in the official TI
 - Recurring alarms on chosen weekdays, or one-off alarms on a specific date
 - Skip a recurring alarm on specific days: "Skip next" on the alarm list, or pick dates in the editor
 - Music picker: search TIDAL, your playlists, your favourite tracks and albums, or paste a share link
+- Snoozed alarms show a notification with a countdown and **Cancel snooze**; it comes back if swiped away
 - Alarms work with the app closed and the phone locked
 - Alarms are set again after a reboot (once the phone has been unlocked) or an app update
 - Plays at your alarm volume: the music volume is raised while the alarm plays and put back when the music stops, so it works on a muted phone
@@ -61,6 +62,7 @@ Then build and install:
 - The music picker uses the [TIDAL API](https://tidal-music.github.io/tidal-api-reference/).
 - `AlarmVolumeService` raises the music volume to the alarm volume's level and shows the alarm page. It also binds TIDAL's player service with `BIND_INCLUDE_CAPABILITIES`. On Android 15 an app needs a foreground capability to get audio focus, and TIDAL starting behind the lock screen doesn't have it; the binding lends it ours. If TIDAL still isn't playing after 20 seconds, the phone's alarm sound plays instead. The volume is restored when the music stops.
 - `AlarmRestoreReceiver` sets the saved alarm again after a reboot or app update.
+- `SnoozeNotification` shows the snoozed alarm. Its delete intent posts it again, since Android 14+ lets users swipe away ongoing notifications.
 
 ## Limitations
 
