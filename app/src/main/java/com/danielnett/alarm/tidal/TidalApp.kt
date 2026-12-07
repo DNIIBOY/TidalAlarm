@@ -16,7 +16,7 @@ import com.danielnett.alarm.MainActivity
  * subscription. The SDK player can't do that for third-party client IDs.
  */
 object TidalApp {
-    private const val PACKAGE = "com.aspiro.tidal"
+    const val PACKAGE = "com.aspiro.tidal"
 
     /** `?play=true` makes the TIDAL app start the track itself instead of only showing it. */
     fun playIntent(trackId: String): Intent =

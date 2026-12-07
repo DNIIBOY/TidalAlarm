@@ -52,7 +52,7 @@ Then build and install:
 ## How it works
 
 - `AlarmManager.setAlarmClock` fires an activity that opens `https://tidal.com/browse/track/<id>?play=true` in the TIDAL app, which starts the track.
-- `AlarmVolumeService` raises the music volume to the alarm volume's level, shows the alarm page once music is playing, and restores the volume when it stops.
+- `AlarmVolumeService` raises the music volume to the alarm volume's level and shows the alarm page. It also binds TIDAL's player service with `BIND_INCLUDE_CAPABILITIES`. On Android 15 an app needs a foreground capability to get audio focus, and TIDAL starting behind the lock screen doesn't have it; the binding lends it ours. If TIDAL still isn't playing after 20 seconds, the phone's alarm sound plays instead. The volume is restored when the music stops.
 - `AlarmRestoreReceiver` sets the saved alarm again after a reboot or app update.
 
 ## Limitations
@@ -61,7 +61,7 @@ Then build and install:
 - The `?play=true` link is undocumented TIDAL behavior and may change with TIDAL app updates.
 - After a reboot, the alarm is only restored once the phone has been unlocked for the first time.
 - Force-stopping the app in Settings cancels the alarm.
-- If Do Not Disturb blocks media, the alarm will be silent.
+- If Do Not Disturb blocks media, TIDAL will be silent. The fallback alarm sound uses the alarm channel, which Do Not Disturb allows by default.
 
 ## License
 

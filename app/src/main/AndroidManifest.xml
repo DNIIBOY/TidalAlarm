@@ -12,6 +12,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Keeps the alarm's checks running while it rings with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- To find and bind TIDAL's player service while the alarm rings. -->
+    <queries>
+        <package android:name="com.aspiro.tidal" />
+    </queries>
 
     <application
         android:allowBackup="false"

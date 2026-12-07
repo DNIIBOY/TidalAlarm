@@ -1,6 +1,7 @@
 package com.danielnett.alarm.tidal
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.danielnett.alarm.tidal.AlarmVolumeService.AlarmStatus
 import com.danielnett.alarm.ui.theme.AlarmTheme
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -37,20 +40,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Full-screen "alarm playing" page, shown over the lock screen once TIDAL is playing the track.
- * Closes itself when the alarm ends, whether from here, the notification, or pausing elsewhere.
+ * Full-screen alarm page, shown over the lock screen as soon as the alarm fires, keeping the
+ * screen on while it rings. Closes itself when the alarm ends, whether from here, the
+ * notification, or pausing elsewhere.
  */
 class AlarmRingingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         lifecycleScope.launch {
-            AlarmVolumeService.ringing.first { !it }
+            AlarmVolumeService.status.first { it == AlarmStatus.OFF }
             finish()
         }
         setContent {
+            val status by AlarmVolumeService.status.collectAsState()
             AlarmTheme(darkTheme = true) {
                 RingingScreen(
+                    status = status,
                     onSnooze = {
                         intent.getStringExtra(EXTRA_TRACK_ID)?.let {
                             TidalApp.setAlarm(this, it, System.currentTimeMillis() + SNOOZE_MS)
@@ -63,15 +70,29 @@ class AlarmRingingActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        inFront = true
+    }
+
+    override fun onPause() {
+        inFront = false
+        super.onPause()
+    }
+
     companion object {
         const val EXTRA_TRACK_ID = "trackId"
         const val SNOOZE_MINUTES = 9
         private const val SNOOZE_MS = SNOOZE_MINUTES * 60_000L
+
+        /** Whether the page is in front; [AlarmVolumeService] brings it back while it is needed. */
+        @Volatile var inFront = false
+            private set
     }
 }
 
 @Composable
-private fun RingingScreen(onSnooze: () -> Unit, onStop: () -> Unit) {
+private fun RingingScreen(status: AlarmStatus, onSnooze: () -> Unit, onStop: () -> Unit) {
     var now by remember { mutableStateOf(LocalTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -96,7 +117,11 @@ private fun RingingScreen(onSnooze: () -> Unit, onStop: () -> Unit) {
                 )
                 Text("Alarm", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Playing in TIDAL",
+                    when (status) {
+                        AlarmStatus.PLAYING_TIDAL -> "Playing in TIDAL"
+                        AlarmStatus.FALLBACK_SOUND -> "TIDAL didn't start, playing the alarm sound"
+                        AlarmStatus.STARTING, AlarmStatus.OFF -> "Starting TIDAL…"
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 sealed interface TidalUiState {
@@ -92,7 +94,7 @@ class TidalViewModel(application: Application) : AndroidViewModel(application) {
                             message.credentials == null &&
                             _uiState.value !is TidalUiState.LoginRequired
                     ) {
-                        releasePlayer()
+                        releaseSharedPlayer()
                         showLogin()
                     }
                 }
@@ -155,7 +157,10 @@ class TidalViewModel(application: Application) : AndroidViewModel(application) {
             showLogin("Session expired, please log in again")
             return
         }
-        val newPlayer = withContext(Dispatchers.IO) { createPlayer(auth) }
+        val newPlayer =
+            playerMutex.withLock {
+                sharedPlayer ?: withContext(Dispatchers.IO) { createPlayer(auth) }.also { sharedPlayer = it }
+            }
         player = newPlayer
         playerEventsJob =
             viewModelScope.launch { newPlayer.playbackEngine.events.collect(::onPlayerEvent) }
@@ -216,15 +221,18 @@ class TidalViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = TidalUiState.LoginRequired(loginUrl.toString(), error)
     }
 
-    private fun releasePlayer() {
+    /** The session ended, and the shared player belongs to it. */
+    private fun releaseSharedPlayer() {
         playerEventsJob?.cancel()
         playerEventsJob = null
-        player?.release()
         player = null
+        sharedPlayer?.release()
+        sharedPlayer = null
     }
 
     override fun onCleared() {
-        releasePlayer()
+        // Every screen in the process shares the player, so it outlives this one.
+        playerEventsJob?.cancel()
     }
 
     private companion object {
@@ -234,6 +242,11 @@ class TidalViewModel(application: Application) : AndroidViewModel(application) {
 
         // EventProducer is a process-wide singleton, so it gets a process-wide scope.
         val eventProducerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        // The SDK allows one Player per process (each owns the same disk cache folder), so every
+        // screen shares this one. A second app window used to create another and crash.
+        val playerMutex = Mutex()
+        var sharedPlayer: Player? = null
     }
 }
 
