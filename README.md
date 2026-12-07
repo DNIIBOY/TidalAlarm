@@ -15,7 +15,7 @@ At the alarm time, the app opens the track, album or playlist in the official TI
 - Alarms work with the app closed and the phone locked
 - Alarms are set again after a reboot (once the phone has been unlocked) or an app update
 - Plays at your alarm volume: the music volume is raised while the alarm plays and put back when the music stops, so it works on a muted phone
-- Full-screen alarm page over the lock screen, plus an "Alarm playing" notification with a Stop button
+- Full-screen alarm page over the lock screen with the song and cover TIDAL is playing, plus an "Alarm playing" notification with a Stop button
 - If TIDAL can't start, the phone's alarm sound plays instead
 
 ## Requirements
@@ -53,6 +53,7 @@ Then build and install:
 3. The alarm list shows anything missing for alarms to work. The first time, allow:
    - **Display over other apps**: Android only lets an app open other apps from the background with this permission.
    - **Notifications**: for the "Alarm playing" notification and its Stop button.
+   - **Notification access**: lets the alarm page read TIDAL's media session to show the song playing. TIDAL doesn't let other apps connect to its media browser. Without it, the page shows the alarm's own music.
 
 **Test** in the editor plays the chosen music right away.
 

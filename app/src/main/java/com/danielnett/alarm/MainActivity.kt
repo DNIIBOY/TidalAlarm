@@ -30,6 +30,7 @@ import com.danielnett.alarm.alarm.SleepMode
 import com.danielnett.alarm.tidal.TidalAccount
 import com.danielnett.alarm.tidal.TidalApp
 import com.danielnett.alarm.tidal.TidalCatalog
+import com.danielnett.alarm.tidal.TidalNowPlaying
 import com.danielnett.alarm.ui.AccountScreen
 import com.danielnett.alarm.ui.AlarmEditorScreen
 import com.danielnett.alarm.ui.AlarmListScreen
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
+            SetupWarning.NOW_PLAYING_ACCESS -> startActivity(TidalNowPlaying.accessSettingsIntent(this))
             SetupWarning.DND_ACCESS -> startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             SetupWarning.SETTINGS_ACCESS -> {
                 getSystemService(ClipboardManager::class.java)

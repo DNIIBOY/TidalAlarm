@@ -1,10 +1,12 @@
 package com.danielnett.alarm.tidal
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.service.media.MediaBrowserService
 import androidx.core.net.toUri
 import com.danielnett.alarm.alarm.Music
 import com.danielnett.alarm.alarm.MusicType
@@ -49,6 +51,13 @@ object TidalApp {
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
+
+    /** TIDAL's player: a MediaBrowserService, so other apps can reach its media session. */
+    fun playerService(context: Context): ComponentName? =
+        context.packageManager
+            .resolveService(Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(PACKAGE), 0)
+            ?.serviceInfo
+            ?.let { ComponentName(it.packageName, it.name) }
 
     fun storeIntent(): Intent =
         Intent(Intent.ACTION_VIEW, "market://details?id=$PACKAGE".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

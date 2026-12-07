@@ -143,17 +143,14 @@ class AlarmVolumeService : Service() {
     /** Lends TIDAL this service's foreground capabilities, audio focus among them. */
     private fun bindTidal() {
         if (tidalBound) return
-        val player =
-            packageManager
-                .resolveService(Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(TidalApp.PACKAGE), 0)
-                ?.serviceInfo
+        val player = TidalApp.playerService(this)
         if (player == null) {
             Log.w(TAG, "TIDAL's player service not found")
             return
         }
         tidalBound =
             bindService(
-                Intent(MediaBrowserService.SERVICE_INTERFACE).setComponent(ComponentName(player.packageName, player.name)),
+                Intent(MediaBrowserService.SERVICE_INTERFACE).setComponent(player),
                 tidalConnection,
                 BIND_AUTO_CREATE or BIND_INCLUDE_CAPABILITIES,
             )

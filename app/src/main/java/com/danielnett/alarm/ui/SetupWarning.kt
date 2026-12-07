@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.danielnett.alarm.alarm.SleepMode
 import com.danielnett.alarm.tidal.TidalApp
+import com.danielnett.alarm.tidal.TidalNowPlaying
 
 /**
  * Something alarms need; shown on the alarm list while missing, and on the account screen.
@@ -35,6 +36,13 @@ enum class SetupWarning(
         "Allow notifications for the \"Alarm playing\" notification and its Stop button.",
         "Allow",
     ),
+    NOW_PLAYING_ACCESS(
+        "Alarm page can't show the song",
+        "Alarm page shows the song playing",
+        "Allow \"Notification access\" so the alarm page can show the song and cover TIDAL is playing. " +
+            "Notifications aren't read.",
+        "Allow",
+    ),
     DND_ACCESS(
         "Sleep can't use Do Not Disturb",
         "Sleep can use Do Not Disturb",
@@ -58,6 +66,7 @@ enum class SetupWarning(
             if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 add(NOTIFICATIONS)
             }
+            if (!TidalNowPlaying.hasAccess(context)) add(NOW_PLAYING_ACCESS)
             val sleep = SleepMode.get(context)
             if (!sleep.hasDndAccess) add(DND_ACCESS)
             if (!sleep.hasSettingsAccess) add(SETTINGS_ACCESS)

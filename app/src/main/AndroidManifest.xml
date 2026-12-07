@@ -81,6 +81,16 @@
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
         </service>
+        <!-- Notification access, so the alarm page can read TIDAL's media session. -->
+        <service
+            android:name=".tidal.MediaSessionAccessService"
+            android:exported="true"
+            android:label="Show TIDAL's song on the alarm page"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".tidal.AlarmRingingActivity"
             android:exported="false"
